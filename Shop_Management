@@ -1,0 +1,270 @@
+#!/bin/bash
+
+#This is the file containing all the store’s product data (name/quantity/price).
+products_file="products.txt"
+
+#We check if the file exists, if not, we create it.
+if [ -f "$products_file" ]
+then
+touch "$products_file"
+fi
+
+
+
+#This is the file with the suppliers of products for the store.
+suppliers_file="suppliers.txt"
+
+#We check if the file exists, if not, we create it.
+if [ -f "$suppliers_file" ]
+then
+touch "$suppliers_file"
+fi
+
+
+
+#Display the files available for the store’s records.
+display_files()
+{
+echo
+found=0
+
+for file in *.txt; do
+   if [ -e "$file" ] 
+   then
+     found=1
+     break
+    fi
+ done
+
+ if [ $found -eq 1 ]
+ then
+    echo "The files available for access are: "
+    ls *.txt
+  else
+    echo "There are currently no files."
+   fi
+}
+
+
+
+#\#Sort the Suppliers file in alphabetical order
+sort_suppliers()
+{
+if [ -s suppliers.txt ]
+then
+    sort suppliers.txt > sorted_suppliers.txt
+    echo "The list of sorted suppliers is:"
+    cat sorted_suppliers.txt
+else
+    echo "There are currently no suppliers."
+fi
+}
+
+
+#We add new suppliers (in the file 'suppliers.txt').
+add_suppliers()
+{
+read -p "Enter the name of the new supplier (a single word): " name
+echo "$name">>"$suppliers_file"
+echo
+echo "The supplier has been successfully added."
+}
+
+
+
+#We add a new product to the store (in the file `products.txt`).
+add_products()
+{
+read -p "Enter the name of the new product (a single word): " name
+read -p "Enter the quantity (in kg, a natural number): " quantity
+read -p "Enter the unit price (in ron, a natural number): " price
+echo "$name $quantity $price">>"$products_file"
+echo
+echo "The product has been successfully added."
+}
+
+
+
+#We delete a product from the store (from the file `products.txt')
+delete_products()
+{
+read -p "Enter the name of the product you want to delete: " name
+if grep -q "^$name " "$products_file"
+then
+sed -i "/^$name /d" "$products_file"
+echo
+echo "The product has been successfully deleted."
+else
+echo
+echo "The product $name was not found in the list."
+fi
+}
+
+
+
+#Display the list of all products and their corresponding data (name/quantity/price).
+display_products()
+{
+echo
+if [ -s "$products_file" ]
+then
+   echo "The product records list is:"
+   cat "$products_file"
+else
+   echo "There are currently no products."
+fi
+}
+
+
+
+#Stock update (name/quantity/price)
+update_products()
+{
+echo
+read -p "Which product do you want to modify? " old_name
+
+if grep -q "^$old_name" "$products_file"
+then
+
+read -p "Which information do you want to update? Choose from the list: 1-name, 2-quantity, 3-price " ok
+if [ "$ok" -eq 1 ]
+then
+
+read  -p "Enter the new name you want the product to have: " new_name
+awk -v old="$old_name" -v new="$new_name" '{
+	if ($1 == old) $1 = new
+	print $1, $2, $3
+}' "$products_file" > temp && mv temp "$products_file"
+
+echo "The name has been successfully updated."
+
+
+elif [ "$ok" -eq 2 ]
+then
+
+read -p "Enter the new quantity you want the product to have: " new_quantity
+awk -v name="$old_name" -v quantity="$new_quantity" '{
+	if ($1 == name) $2=quantity
+	print $1, $2, $3
+}' "$products_file" > temp && mv temp "$products_file"
+
+echo "The quantity has been successfully updated."
+
+
+elif [ "$ok" -eq 3 ]
+then
+
+read -p "Enter the new unit price you want the product to have: " new_price
+awk -v name="$old_name" -v price="$new_price" '{
+	if ($1 == name) $3=price
+	print $1, $2, $3
+}' "$products_file" > temp && mv temp "$products_file"
+
+echo "The price has been successfully updated."
+
+else
+echo "You didn't choose anything from the list!"
+fi
+
+
+else
+echo "The product $old_name does not exist in the list!"
+fi
+}
+
+
+
+#Search for a product in the list
+search_products()
+{
+echo
+read -p "Enter the name of the product you are searching for: " name
+
+if grep "$name " "$products_file" 
+then
+echo "The product has been found!"
+else 
+echo "The product $name was not found in the list."
+fi
+}
+
+
+
+#Calculate the total revenue from the sale of all products in stock.
+totalrevenue()
+{
+total_revenue=0
+revenue=0
+index=1
+number_of_lines=$(wc -l < products.txt)
+
+until [ "$index" -gt "$number_of_lines" ]
+do
+line=$(sed -n "${index}p" products.txt)
+read name quantity price <<< "$line"
+revenue=$((quantity*price))
+total_revenue=$((total_revenue+revenue))
+index=$((index+1))
+done
+
+echo
+echo "The total revenue obtained from selling all the merchandise is: $total_revenue ron"
+}
+
+
+
+#Menu
+while true
+do
+echo -e "\nMenu"
+echo "1. Display the files available for the store’s records"
+echo "2. The list of suppliers in alphabetical order"
+echo "3. Display the list of products and their corresponding information"
+echo "4. Add a product to the list" 
+echo "5. Delete a product from the list"
+echo "6. Update products"
+echo "7. Product search"
+echo "8. Add a supplier to the list"
+echo "9. Display total revenue after selling the entire stock"
+echo "10. Exit"
+
+read -p "Choose an option: " option
+case $option in
+1)
+display_files
+;;
+2)
+sort_suppliers
+;;
+3)
+display_products
+;;
+4)
+add_products
+;;
+5)
+delete_products
+;;
+6)
+update_products
+;;
+7)
+search_products
+;;
+8)
+add_suppliers
+;;
+9)
+totalrevenue
+;;
+10)
+echo  "You have exited the menu."
+exit
+;;
+*)
+echo "You didn’t choose anything from the menu."
+;;
+esac
+
+done
+
